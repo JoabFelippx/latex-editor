@@ -85,3 +85,23 @@ def test_origins_and_binary_upload(client):
     pid=create(client)
     assert client.post(f'/api/projects/{pid}/upload?path=image.png',files={'file':('image.png',b'\x89PNG\r\n\x1a\n')}).status_code == 200
     assert client.get(f'/api/projects/{pid}/file?path=image.png').status_code == 415
+
+def test_image_preview_is_confined_and_has_safe_headers(client):
+    pid = create(client)
+    svg = b'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="red"/></svg>'
+    assert client.post(f'/api/projects/{pid}/upload', params={'path': 'figuras/Imagem teste.SVG'}, files={'file': ('image.svg', svg)}).status_code == 200
+    response = client.get(f'/api/projects/{pid}/image', params={'path': 'figuras/Imagem teste.SVG'})
+    assert response.status_code == 200
+    assert response.content == svg
+    assert response.headers['content-type'].startswith('image/svg+xml')
+    assert response.headers['x-content-type-options'] == 'nosniff'
+    assert "sandbox; default-src 'none'" in response.headers['content-security-policy']
+    assert response.headers['cache-control'] == 'no-store'
+    assert client.get(f'/api/projects/{pid}/image', params={'path': 'main.tex'}).status_code == 415
+    assert client.get(f'/api/projects/{pid}/image', params={'path': 'missing.png'}).status_code == 404
+    for path in ['../secret.png', '/etc/passwd']:
+        assert client.get(f'/api/projects/{pid}/image', params={'path': path}).status_code == 400
+    (storage.PROJECTS / pid / 'link.svg').symlink_to(storage.PROJECTS / pid / 'figuras/Imagem teste.SVG')
+    assert client.get(f'/api/projects/{pid}/image', params={'path': 'link.svg'}).status_code == 400
+    other = create(client)
+    assert client.get(f'/api/projects/{other}/image', params={'path': 'figuras/Imagem teste.SVG'}).status_code == 404

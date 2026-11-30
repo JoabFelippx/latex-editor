@@ -64,6 +64,22 @@ def delete_project(pid: str):
 def list_files(pid: str):
     return projects.tree(pid)
 
+@router.get('/projects/{pid}/image')
+def read_image(pid: str, path: str):
+    target = s.safe(s.project(pid), path)
+    types = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+             '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp',
+             '.svg': 'image/svg+xml', '.avif': 'image/avif', '.ico': 'image/x-icon'}
+    media_type = types.get(target.suffix.lower())
+    if not target.is_file():
+        raise HTTPException(404, 'Imagem não encontrada')
+    if not media_type:
+        raise HTTPException(415, 'Formato de imagem não suportado')
+    return FileResponse(target, media_type=media_type, headers={
+        'Cache-Control': 'no-store',
+        'Content-Security-Policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'",
+    })
+
 @router.get('/projects/{pid}/file')
 def read_file(pid: str, path: str):
     target = s.safe(s.project(pid), path)

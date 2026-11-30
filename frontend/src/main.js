@@ -3,6 +3,8 @@ import {api,fileURL} from './services/api';
 import {createEditor} from './editor/editor';
 import {DraftsController,draftPath} from './drafts/controller';
 import {ResearchPanel} from './components/research-panel';
+import {renderExplorer,isImage} from './components/explorer';
+import './styles/explorer.css';
 import './styles/drafts.css';
 import {PDFViewer} from './pdf/viewer';
 const $=id=>document.getElementById(id);
@@ -11,6 +13,7 @@ const html=shell;
 $('app').innerHTML=html;
 let projects=[],current=null,path=null,files=[],dirty=false,timer,autoTimer,pollTimer,saving=null,revision=0,shownVersion=null;
 let research,drafts,fileHash=null;
+let expandedFolders=new Set();
 let tabs=[]; let edits=0, requestedEdits=0;
 const prefs=JSON.parse(localStorage.getItem('nexotex:prefs')||'{}');
 document.documentElement.dataset.theme=prefs.theme||'dark';
@@ -26,7 +29,7 @@ const editor=createEditor($('editor'),content=>{
 },(line,col)=>$('cursor').textContent=`Ln ${line}, Col ${col}`);
 editor.wrap(prefs.wrap!==false);
 let font=prefs.font||14;document.documentElement.style.setProperty('--editor-size',`${font}px`);
-const pdf=new PDFViewer($('pdf'),text=>$('pages').textContent=text);
+const pdf=new PDFViewer($('pdf'),text=>$('pages').textContent=text,{continuous:true});
 async function loadProjects(selectId){projects=await api('/projects');$('projects').replaceChildren(new Option('Escolha um projeto',''),...projects.map(p=>new Option(p.name,p.id)));if(selectId&&projects.some(p=>p.id===selectId))await openProject(selectId);}
 async function save(){
   clearTimeout(timer);
@@ -40,26 +43,27 @@ async function save(){
 async function saveAll(){await save();await research?.save();}
 async function openProject(id){
   await saveAll();await research?.reset();await drafts?.reset();fileHash=null;clearTimeout(autoTimer);clearTimeout(pollTimer);current=projects.find(p=>p.id===id)||null;path=null;tabs=[];edits=0;requestedEdits=0;shownVersion=null;dirty=false;editor.load('');renderTabs();
+  expandedFolders=new Set(JSON.parse(localStorage.getItem(`folders:${id}`)||'[]'));
   $('tree').replaceChildren();$('projects').value=id;preference('project',id);$('welcome').hidden=!!current;$('editor').hidden=!current;
-  pdf.doc?.destroy();pdf.doc=null;$('pdf').textContent='Compile para visualizar o documento.';$('pages').textContent='—';
+  await pdf.clear();$('pdf').textContent='Compile para visualizar o documento.';$('pages').textContent='—';
   if(!current)return;
   await refreshTree();if(files.some(f=>f.path===current.main))await openFile(current.main);await poll(id);
 }
 async function refreshTree(){files=await api(`/projects/${current.id}/files`);renderTree();await drafts?.refresh();research?.choices();}
+function revealFolders(file){const parts=file.split('/');parts.pop();while(parts.length){expandedFolders.add(parts.join('/'));parts.pop();}}
 function renderTree(){
-  const term=$('filter').value.toLowerCase();$('tree').replaceChildren();
-  for(const file of files.filter(f=>!draftPath(f.path)&&f.path!=='rascunhos'&&!f.path.startsWith('rascunhos/')&&f.path.toLowerCase().includes(term))){
-    const row=document.createElement('div');row.className='tree-row';
-    const button=document.createElement('button');button.className='file'+(file.path===path?' active':'');button.textContent=`${file.directory?'▸':'·'} ${file.path}${file.path===current?.main?'  ★':''}`;button.title=file.path;button.onclick=()=>file.directory?null:safe(()=>file.path.toLowerCase().endsWith('.pdf')?research.openArticle(file.path):openFile(file.path));row.append(button);
-    const menu=document.createElement('button');menu.textContent='···';menu.title='Mover ou excluir';menu.onclick=()=>safe(()=>manageFile(file.path));row.append(menu);$('tree').append(row);
-  }
+  renderExplorer({container:$('tree'),files:files.filter(f=>!draftPath(f.path)&&f.path!=='rascunhos'&&!f.path.startsWith('rascunhos/')),query:$('filter').value,expanded:expandedFolders,main:current?.main,
+    activePath:research?.mode==='image'?research.imagePath:research?.mode==='article'?research.articlePath:path,
+    onToggle:folder=>{expandedFolders.has(folder)?expandedFolders.delete(folder):expandedFolders.add(folder);localStorage.setItem(`folders:${current.id}`,JSON.stringify([...expandedFolders]));renderTree();[...$('tree').querySelectorAll('.tree-row')].find(row=>row.dataset.path===folder)?.querySelector('button.file').focus();},
+    onOpen:file=>safe(async()=>{await saveAll();if(isImage(file))await research.openImage(file);else if(/\.pdf$/i.test(file))await research.openArticle(file);else await openFile(file);renderTree();}),
+    onManage:file=>safe(()=>manageFile(file))});
 }
 function renderTabs(){
   $('tabs').replaceChildren();for(const tab of tabs){const button=document.createElement('button');button.textContent=tab.split('/').pop()+(tab===path&&dirty?' •':'');button.className=tab===path?'selected':'';button.onclick=()=>safe(()=>openFile(tab));$('tabs').append(button);}
   $('fileLabel').textContent=path||'LATEX';
 }
 async function openFile(next){
-  if(path===next)return;await saveAll();await research?.closePath(next);const response=await api(fileURL(current.id,next));path=next;fileHash=response.hash;revision++;dirty=false;
+  revealFolders(next);if(path===next){renderTree();return;}await saveAll();await research?.closePath(next);const response=await api(fileURL(current.id,next));path=next;fileHash=response.hash;revision++;dirty=false;
   const draft=localStorage.getItem(`draft:${current.id}:${path}`);const recover=draft!==null&&draft!==response.content&&confirm(`Recuperar alterações locais não salvas de ${path}?`);
   editor.load(recover?draft:response.content,`${current.id}:${path}`);if(!tabs.includes(path))tabs.push(path);renderTabs();renderTree();await drafts?.opened();editor.view.focus();
   if(recover){dirty=true;await save();}else localStorage.removeItem(`draft:${current.id}:${path}`);
@@ -109,6 +113,6 @@ $('divider').onpointerdown=e=>{drag=true;$('divider').setPointerCapture(e.pointe
 $('divider').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const n=parseFloat(prefs.split||50)+(e.key==='ArrowLeft'?-2:2);preference('split',Math.max(25,Math.min(75,n))+'%');panels.style.setProperty('--split',prefs.split);}};
 document.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey))return;if(e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();document.body.classList.toggle('focus');return;}if(e.key==='s'){e.preventDefault();safe(save);}if(e.key==='Enter'){e.preventDefault();safe(compile);}if(e.key==='p'){e.preventDefault();document.body.classList.remove('hide-sidebar','focus');$('filter').focus();}});
 window.addEventListener('beforeunload',e=>{if(dirty||research?.dirty){e.preventDefault();e.returnValue='';}});
-research=new ResearchPanel({project:()=>current,path:()=>path,files:()=>files,content:()=>draftPath(path)?editor.content():'',safe,message,reveal:()=>{if($('layout').value!=='split'){$('layout').value='split';layout();}},changed:file=>{if(!draftPath(file)&&$('auto').checked){clearTimeout(autoTimer);autoTimer=setTimeout(()=>safe(compile),1600);}},cite:key=>safe(async()=>{if(!drafts.active){message('Chave bibliográfica: '+key);return;}await drafts.references();$('referenceSearch').value=key;drafts.renderReferences();})});
+research=new ResearchPanel({project:()=>current,path:()=>path,files:()=>files,content:()=>draftPath(path)?editor.content():'',safe,message,selectionChanged:renderTree,reveal:()=>{const target=window.matchMedia('(max-width:650px)').matches?'pdf':'split';if($('layout').value!==target){$('layout').value=target;layout();}},changed:file=>{if(!draftPath(file)&&$('auto').checked){clearTimeout(autoTimer);autoTimer=setTimeout(()=>safe(compile),1600);}},cite:key=>safe(async()=>{if(!drafts.active){message('Chave bibliográfica: '+key);return;}await drafts.references();$('referenceSearch').value=key;drafts.renderReferences();})});
 drafts=new DraftsController({project:()=>current,path:()=>path,files:()=>files,editor,research,safe,message,saveAll,refreshFiles:refreshTree,open:openFile,manage:manageFile,reload:async()=>{const old=path;path=null;await openFile(old);}});
 $('editor').hidden=true;safe(()=>loadProjects(prefs.project));

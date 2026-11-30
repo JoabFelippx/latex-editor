@@ -78,3 +78,5 @@ docker run --rm --network host \
 ```
 
 Para o fluxo original após a introdução do segundo editor, monte `frontend/tests/browser.mjs` da mesma forma. O modo de build também executa cinco testes unitários frontend. As versões fixadas foram auditadas durante a entrega; o relatório npm não apresentou vulnerabilidades após as atualizações.
+
+Para validar pastas, ícones, imagens, a saída do foco e a rolagem contínua de um PDF real de quatro páginas, use a mesma imagem de navegador com `frontend/tests/explorer.browser.mjs` montado em `/tests/browser.mjs`. O teste cria seu próprio projeto e o remove ao terminar. `NEXOTEX_URL` permite apontar para uma instância isolada.

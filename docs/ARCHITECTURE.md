@@ -32,7 +32,7 @@ A API de backup usa SQLite Backup para metadados. O ZIP completo inclui fontes e
 7. Apenas saída com retorno zero e PDF existente substitui atomicamente o PDF publicado. Em erro, o último PDF permanece. O log é limitado aos últimos 500 KB e erros no formato `arquivo.tex:linha:` são estruturados.
 8. Temporários são removidos. Na finalização do serviço as tarefas são canceladas e grupos de processos ativos recebem SIGKILL.
 
-A prévia PDF.js mantém página e zoom ao atualizar. Renderizações são sequenciais para evitar conflitos no canvas. A camada de texto agora permite selecionar e copiar conteúdo no PDF compilado e nos artigos. Busca textual, links do próprio PDF e destaques geométricos permanecem pendentes.
+A prévia PDF.js mantém página e zoom ao atualizar. O PDF compilado usa rolagem contínua: cada página tem um espaço reservado, e apenas páginas próximas à área visível mantêm canvas e camada de texto renderizados. O indicador acompanha a rolagem; zoom e recompilação preservam a página atual. Renderizações são sequenciais e invalidadas ao trocar o documento ou o zoom. O leitor de artigos mantém navegação por página. A camada de texto agora permite selecionar e copiar conteúdo no PDF compilado e nos artigos. Busca textual, links do próprio PDF e destaques geométricos permanecem pendentes.
 
 ## Segurança e limites
 
@@ -61,3 +61,9 @@ O frontend mantém `main.js` como composição do fluxo de projeto. `components/
 PDF.js renderiza agora uma camada de texto selecionável sobre o canvas. Os artigos são PDFs reais do projeto, acessados por uma rota confinada ao workspace; não há cópia para outra biblioteca. Observações armazenam página, caminho e trecho, sem prometer destaques geométricos em PDFs. A busca bibliográfica lê `.bib` com o parser de Pandoc e fornece apenas os dados presentes. Arquivos inválidos ou muito grandes não entram na lista bibliográfica.
 
 As posições do CodeMirror usam UTF-16; o contrato da conversão usa pontos de código Unicode, com conversão explícita no frontend. Histórico e testes cobrem emoji, acentos, cancelamento e conflitos. Cores e tipografia reutilizam os tokens; superfícies dark passam a cinzas neutros (#111111, #181818 e #222222).
+
+## Explorador e imagens
+
+`frontend/src/components/explorer.js` organiza a lista de arquivos em uma árvore com pastas antes dos arquivos, ícones SVG locais e expansão guardada por projeto no navegador. A busca inclui os ancestrais dos resultados. Nomes e caminhos são inseridos com `textContent`.
+
+A prévia de imagens reutiliza o painel lateral. GET `/api/projects/{id}/image?path=...` resolve o caminho por `storage.safe`, rejeita links e formatos fora da lista permitida, e serve o arquivo sem carregar seu conteúdo inteiro em memória. As respostas têm MIME explícito, `nosniff`, `no-store` e CSP com sandbox; SVG é exibido em um elemento `img`.

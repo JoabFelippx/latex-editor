@@ -1,0 +1,17 @@
+#tree .tree-row{align-items:center;min-height:30px;padding-left:calc(var(--depth,0)*14px);min-width:0}
+#tree .file{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 3px;font:12px/1.5 system-ui}
+.tree-arrow{width:10px;flex-shrink:0;color:var(--muted);font-size:10px}
+.tree-icon{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;color:var(--muted)}
+.icon-folder{color:var(--note-idea,#d6b85e)}.icon-tex{color:var(--accent)}.icon-image{color:var(--note-review,#ae99d6)}
+.tree-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tree-main{color:var(--accent);font-size:10px;flex-shrink:0}
+#tree .tree-menu{flex-shrink:0;padding:3px;opacity:.5}#tree .tree-row:hover .tree-menu,#tree .tree-menu:focus-visible{opacity:1}
+#imageArea{display:flex;flex:1;min-height:0;flex-direction:column;background:var(--raised)}
+.image-tools{padding:9px 12px;display:flex;align-items:center;gap:12px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;flex-shrink:0}
+#imageName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}#imageInfo{color:var(--muted)}
+.image-stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+.image-stage img{display:block;max-width:100%;max-height:100%;object-fit:contain;background:repeating-conic-gradient(#ddd 0% 25%,#fff 0% 50%) 0/16px 16px;border-radius:3px}
+#imageError{color:var(--muted);text-align:center;max-width:330px;line-height:1.6}
+#pdf.pdf-continuous{display:block;overflow-anchor:none;scrollbar-gutter:stable}
+#pdf.pdf-continuous .pdf-page{margin:0 auto 20px;background:white;box-shadow:0 3px 16px #0003;overflow:hidden}
+#pdf.pdf-continuous .pdf-page:last-child{margin-bottom:0}
+#pdf.pdf-continuous canvas{box-shadow:none;margin:0}

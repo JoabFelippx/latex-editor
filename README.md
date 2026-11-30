@@ -11,7 +11,7 @@ Um lugar para escrever trabalhos acadêmicos em LaTeX, consultar PDFs e desenvol
 - Projetos LaTeX com arquivos reais, pastas, importação e exportação ZIP.
 - Editor com abas, realce de sintaxe, autocomplete, busca e salvamento automático.
 - Compilação local com pdfLaTeX, latexmk, BibTeX/Biber e suporte a abnTeX2.
-- PDF compilado ao lado do texto, com zoom, navegação, seleção e download.
+- PDF compilado ao lado do texto, com rolagem contínua, zoom, seleção e download.
 - Rascunhos Markdown com fórmulas, prévia, observações coloridas e histórico de versões.
 - Conversão de rascunhos para trechos LaTeX, com prévia e confirmação antes da inserção.
 - Leitura de PDFs enviados ao projeto e consulta às referências dos arquivos `.bib`.
@@ -75,7 +75,11 @@ docker compose logs -f nexotex
 
 Uma compilação com erro mantém o último PDF válido disponível. Ele pode estar desatualizado até você corrigir o documento e compilar novamente.
 
-Use **Foco** para ocultar as barras e o explorador. Para voltar, clique em **Sair do modo de foco**, no canto inferior direito, ou pressione **Ctrl+Shift+F**.
+Use **Foco** para ocultar as barras e o explorador. Para voltar, clique em **Sair do modo de foco**, na barra no topo, ou pressione **Ctrl+Shift+F**.
+
+O **Explorador** mostra pastas expansíveis e ícones para arquivos TeX, PDFs e imagens. Clique na pasta para abrir ou recolher; a busca mostra os arquivos encontrados junto com suas pastas. Ao clicar em uma imagem, ela aparece no painel lateral, com suas dimensões, enquanto o texto permanece no editor. A prévia aceita PNG, JPEG, GIF, WebP, BMP, SVG, AVIF e ICO, conforme o suporte do navegador.
+
+O PDF compilado permite rolar pelas páginas em sequência. O indicador acompanha a página visível; o zoom e os botões de navegação continuam disponíveis.
 
 Para abrir um trabalho existente, use **Importar ZIP**. O arquivo deve conter os fontes do projeto; não basta enviar apenas o PDF pronto. Importações ZIP aceitam até 250 MB compactados, 500 MB descompactados e 2.000 entradas.
 
