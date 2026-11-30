@@ -52,11 +52,9 @@ export class DraftsController {
     if(!this.items.length){const p=document.createElement('p');p.className='muted';p.textContent='Crie um rascunho ou refine a busca.';$('draftTree').append(p);}
   }
   async create(){if(!this.h.project())throw Error('Abra um projeto primeiro.');let path=prompt('Caminho do rascunho:','rascunhos/ideias.md');if(!path)return;if(!path.endsWith('.md'))path+='.md';await this.h.saveAll();await api(this.base()+'/drafts',{method:'POST',body:{path,content:'# '+path.split('/').pop().replace(/\.md$/,'')+'\n\n'}});await this.h.refreshFiles();await this.refresh();await this.h.open(path);}
-  async manage(path){
-    const action=prompt('Ação: renomear, duplicar ou excluir','renomear');if(!action)return;
-    if(action==='renomear'||action==='excluir'){await this.h.manage(path,action);await this.refresh();return;}
-    if(action!=='duplicar')throw Error('Use renomear, duplicar ou excluir.');
-    const destination=prompt('Caminho da cópia:',path.replace(/\.md$/,'-copia.md'));if(!destination)return;
+  async manage(path){await this.h.manage(path);}
+  async duplicate(path,destination){
+    if(!destination.toLowerCase().endsWith('.md'))throw Error('O caminho da cópia deve terminar em .md.');
     await this.h.saveAll();const response=await api(fileURL(this.h.project().id,path));await api(this.base()+'/drafts',{method:'POST',body:{path:destination,content:response.content}});
     const meta=await api(this.base()+`/drafts/meta?path=${encodeURIComponent(path)}`);
     await api(this.base()+`/drafts/meta?path=${encodeURIComponent(destination)}`,{method:'PUT',body:{...this.metaValues(meta),title:meta.title+' (cópia)',state:'idea'}});

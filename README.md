@@ -4,7 +4,7 @@ Um lugar para escrever trabalhos acadêmicos em LaTeX, consultar PDFs e desenvol
 
 **Este projeto foi criado com o auxílio do OpenAI Codex.** O Codex foi usado na implementação, nos testes e na documentação, a partir dos requisitos e das decisões do autor. Essa participação é parte da história do projeto, e não uma garantia de que o software esteja livre de erros.
 
-![Rascunhos e prévia Markdown no tema escuro do NexoTeX](docs/rascunhos-dark.png)
+![Editor LaTeX com abas e PDF em rolagem contínua no NexoTeX](docs/interface.png)
 
 ## O que já funciona
 
@@ -79,6 +79,12 @@ Use **Foco** para ocultar as barras e o explorador. Para voltar, clique em **Sai
 
 O **Explorador** mostra pastas expansíveis e ícones para arquivos TeX, PDFs e imagens. Clique na pasta para abrir ou recolher; a busca mostra os arquivos encontrados junto com suas pastas. Ao clicar em uma imagem, ela aparece no painel lateral, com suas dimensões, enquanto o texto permanece no editor. A prévia aceita PNG, JPEG, GIF, WebP, BMP, SVG, AVIF e ICO, conforme o suporte do navegador.
 
+![Explorador com pastas, ícones de arquivo e prévia de imagem no painel lateral](docs/explorador-imagens.png)
+
+Para renomear, mover ou excluir, clique em **···** ao lado do arquivo ou da pasta e escolha a ação. A exclusão pede confirmação dentro da aplicação; pastas são excluídas com seu conteúdo. O mesmo menu nos rascunhos também permite **Duplicar**.
+
+Use **×** na aba para fechar um arquivo. Alterações pendentes são salvas antes de fechar, e o arquivo continua no projeto. Ao fechar todas as abas, o editor mostra **Nenhum arquivo aberto**, com orientação para escolher outro arquivo e um botão para criar um novo. O painel lateral continua disponível.
+
 O PDF compilado permite rolar pelas páginas em sequência. O indicador acompanha a página visível; o zoom e os botões de navegação continuam disponíveis.
 
 Para abrir um trabalho existente, use **Importar ZIP**. O arquivo deve conter os fontes do projeto; não basta enviar apenas o PDF pronto. Importações ZIP aceitam até 250 MB compactados, 500 MB descompactados e 2.000 entradas.
@@ -92,6 +98,8 @@ Em **Rascunhos → +**, crie um arquivo como `rascunhos/introducao.md`. Use Mark
 Para ler um artigo, envie o PDF pelo **Upload** e escolha **Artigo PDF** no painel. O limite de upload individual é 10 MB. As observações podem guardar um trecho, a página do artigo, uma referência e uma cor.
 
 Quando o rascunho estiver pronto, use **Enviar para LaTeX**. Escolha o trecho, o arquivo de destino e a posição de inserção; gere a prévia e só então confirme. O rascunho original é mantido. A conversão não acrescenta um preâmbulo: alguns elementos, como links e tabelas, podem exigir pacotes no documento final.
+
+![Rascunho Markdown e prévia com fórmulas no tema escuro do NexoTeX](docs/rascunhos-dark.png)
 
 O [guia de Rascunhos](docs/RASCUNHOS.md) explica associações, citações, recuperação de versões e limites da conversão.
 

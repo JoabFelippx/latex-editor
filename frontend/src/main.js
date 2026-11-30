@@ -4,6 +4,7 @@ import {createEditor} from './editor/editor';
 import {DraftsController,draftPath} from './drafts/controller';
 import {ResearchPanel} from './components/research-panel';
 import {renderExplorer,isImage} from './components/explorer';
+import {showFileActions} from './components/file-actions';
 import './styles/explorer.css';
 import './styles/drafts.css';
 import {PDFViewer} from './pdf/viewer';
@@ -44,7 +45,7 @@ async function saveAll(){await save();await research?.save();}
 async function openProject(id){
   await saveAll();await research?.reset();await drafts?.reset();fileHash=null;clearTimeout(autoTimer);clearTimeout(pollTimer);current=projects.find(p=>p.id===id)||null;path=null;tabs=[];edits=0;requestedEdits=0;shownVersion=null;dirty=false;editor.load('');renderTabs();
   expandedFolders=new Set(JSON.parse(localStorage.getItem(`folders:${id}`)||'[]'));
-  $('tree').replaceChildren();$('projects').value=id;preference('project',id);$('welcome').hidden=!!current;$('editor').hidden=!current;
+  $('tree').replaceChildren();$('projects').value=id;preference('project',id);$('welcome').hidden=!!current;$('editor').hidden=!path;
   await pdf.clear();$('pdf').textContent='Compile para visualizar o documento.';$('pages').textContent='—';
   if(!current)return;
   await refreshTree();if(files.some(f=>f.path===current.main))await openFile(current.main);await poll(id);
@@ -59,8 +60,26 @@ function renderTree(){
     onManage:file=>safe(()=>manageFile(file))});
 }
 function renderTabs(){
-  $('tabs').replaceChildren();for(const tab of tabs){const button=document.createElement('button');button.textContent=tab.split('/').pop()+(tab===path&&dirty?' •':'');button.className=tab===path?'selected':'';button.onclick=()=>safe(()=>openFile(tab));$('tabs').append(button);}
+  $('tabs').replaceChildren();for(const tab of tabs){
+    const item=document.createElement('div');item.className='editor-tab'+(tab===path?' selected':'');
+    const button=document.createElement('button');button.textContent=tab.split('/').pop()+(tab===path&&dirty?' •':'');button.className=tab===path?'selected':'';button.title=tab;button.onclick=()=>safe(()=>openFile(tab));
+    const close=document.createElement('button');close.className='close-tab';close.textContent='×';close.title=`Fechar ${tab}`;close.setAttribute('aria-label',close.title);close.onclick=()=>safe(()=>closeTab(tab));
+    item.append(button,close);$('tabs').append(item);
+  }
+  if(!tabs.length){const label=document.createElement('span');label.className='muted';label.textContent='Nenhum arquivo aberto';$('tabs').append(label);}
   $('fileLabel').textContent=path||'LATEX';
+  $('editor').hidden=!path;$('noFileOpen').hidden=!current||!!path;$('welcome').hidden=!!current;
+}
+async function closeTab(file){
+  await saveAll();const index=tabs.indexOf(file);if(index<0)return;
+  tabs=tabs.filter(tab=>tab!==file);
+  if(path===file){
+    path=null;fileHash=null;dirty=false;revision++;clearTimeout(timer);editor.load('');
+    const next=tabs[Math.min(index,tabs.length-1)];
+    if(next){await openFile(next);return;}
+    await drafts?.opened();
+  }
+  renderTabs();renderTree();
 }
 async function openFile(next){
   revealFolders(next);if(path===next){renderTree();return;}await saveAll();await research?.closePath(next);const response=await api(fileURL(current.id,next));path=next;fileHash=response.hash;revision++;dirty=false;
@@ -70,10 +89,23 @@ async function openFile(next){
 }
 async function newProject(){const name=prompt('Nome do projeto:','Meu TCC');if(!name?.trim())return;await save();const p=await api('/projects',{method:'POST',body:{name:name.trim()}});await loadProjects(p.id);}
 async function newFile(directory=false){if(!current)throw Error('Crie ou abra um projeto');const name=prompt(directory?'Caminho da pasta:':'Caminho do arquivo:');if(!name)return;if(files.some(f=>f.path===name))throw Error('Este caminho já existe');await api(`/projects/${current.id}/file`,{method:'PUT',body:{path:name,content:'',directory}});await refreshTree();if(!directory)await openFile(name);}
-async function manageFile(source,action=null){
-  await saveAll();const destination=action==='excluir'?'':prompt('Novo caminho (deixe vazio para excluir):',source);if(destination===null||destination===source)return;await research?.closePath(source);
-  if(!destination){if(!confirm(`Excluir ${source} e seu conteúdo?`))return;await api(fileURL(current.id,source),{method:'DELETE'});}else await api(`/projects/${current.id}/move`,{method:'POST',body:{source,destination}});
-  tabs=tabs.filter(t=>t!==source&&!t.startsWith(source+'/'));if(path===source||path?.startsWith(source+'/')){path=null;editor.load('');}await refreshTree();renderTabs();await drafts?.opened();
+async function manageFile(source){
+  const id=current.id,matches=file=>file&&(file===source||file.startsWith(source+'/'));
+  await showFileActions({path:source,directory:files.some(f=>f.path===source&&f.directory),draft:draftPath(source),onAction:async(action,destination)=>{
+    if(current?.id!==id)throw Error('O projeto mudou. Abra novamente as opções do arquivo.');
+    if(action==='duplicate'){await drafts.duplicate(source,destination);return;}
+    await saveAll();
+    if(action==='delete')await api(fileURL(id,source),{method:'DELETE'});
+    else await api(`/projects/${id}/move`,{method:'POST',body:{source,destination}});
+    await research?.closePath(source);
+    if(action==='delete'){
+      for(const file of files.filter(f=>!f.directory&&matches(f.path)))localStorage.removeItem(`draft:${id}:${file.path}`);
+    }
+    tabs=tabs.filter(tab=>!matches(tab));
+    if(matches(path)){clearTimeout(timer);clearTimeout(autoTimer);path=null;fileHash=null;dirty=false;revision++;editor.load('');}
+    await refreshTree();if(!path&&tabs.length)await openFile(tabs.at(-1));renderTabs();await drafts?.opened();
+    message(action==='delete'?'Excluído: '+source:'Arquivo movido para '+destination);
+  }});
 }
 async function compile(){if(!current)throw Error('Escolha um projeto');await saveAll();clearTimeout(autoTimer);requestedEdits=edits;await api(`/projects/${current.id}/compile`,{method:'POST'});await poll(current.id);}
 async function poll(id){
@@ -88,7 +120,7 @@ async function poll(id){
 }
 $('newProject').onclick=$('welcomeCreate').onclick=()=>safe(newProject);
 $('projects').onchange=()=>safe(()=>openProject($('projects').value));
-$('newFile').onclick=()=>safe(()=>newFile());$('newFolder').onclick=()=>safe(()=>newFile(true));$('filter').oninput=renderTree;
+$('newFile').onclick=$('emptyNewFile').onclick=()=>safe(()=>newFile());$('newFolder').onclick=()=>safe(()=>newFile(true));$('filter').oninput=renderTree;
 $('compile').onclick=()=>safe(compile);
 $('theme').onclick=()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';preference('theme',document.documentElement.dataset.theme);};
 $('auto').onchange=()=>{preference('auto',$('auto').checked);if(!$('auto').checked)clearTimeout(autoTimer);};

@@ -15,3 +15,13 @@
 #pdf.pdf-continuous .pdf-page{margin:0 auto 20px;background:white;box-shadow:0 3px 16px #0003;overflow:hidden}
 #pdf.pdf-continuous .pdf-page:last-child{margin-bottom:0}
 #pdf.pdf-continuous canvas{box-shadow:none;margin:0}
+.editor-tab{display:flex;align-items:stretch;flex-shrink:0;border-right:1px solid var(--border)}
+.tabs .editor-tab>button{border-right:0}.tabs .editor-tab>button:first-child{padding-right:8px}
+.tabs .editor-tab>.close-tab{padding:4px 8px;color:var(--muted);font:16px/1 system-ui}
+.editor-tab.selected{background:var(--bg)}.tabs .editor-tab>.close-tab:hover{color:var(--text);background:var(--raised)}
+#noFileOpen{flex:1;min-height:0;display:grid;place-items:center;padding:32px;text-align:center;color:var(--muted)}
+#noFileOpen h2{font-size:20px;color:var(--text);font-weight:500}#noFileOpen p{font-size:13px;line-height:1.7;max-width:320px}
+.file-actions-dialog{max-width:calc(100vw - 32px)}#fileActionsPath{overflow-wrap:anywhere;color:var(--muted);font:12px/1.6 monospace}
+#fileActionChoices{display:flex;flex-direction:column;gap:8px}#fileActionChoices button{text-align:left;border:1px solid var(--border);padding:10px 12px}
+#fileDeleteDescription{font-size:13px;line-height:1.6}#fileActionError{color:var(--danger);font-size:12px;white-space:pre-wrap}
+#fileDestination{width:100%}.file-actions-dialog button:disabled{opacity:.5;cursor:wait}
