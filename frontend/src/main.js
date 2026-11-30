@@ -90,6 +90,7 @@ $('theme').onclick=()=>{document.documentElement.dataset.theme=document.document
 $('auto').onchange=()=>{preference('auto',$('auto').checked);if(!$('auto').checked)clearTimeout(autoTimer);};
 $('showLogs').onclick=()=>$('logs').hidden=!$('logs').hidden;$('closeLogs').onclick=()=>$('logs').hidden=true;
 $('sidebarToggle').onclick=()=>document.body.classList.toggle('hide-sidebar');$('focus').onclick=()=>document.body.classList.toggle('focus');
+$('exitFocus').onclick=()=>{document.body.classList.remove('focus');$('focus').focus();};
 $('wrap').onclick=()=>{preference('wrap',prefs.wrap===false);editor.wrap(prefs.wrap);};
 function resizeFont(delta){font=Math.max(10,Math.min(26,font+delta));document.documentElement.style.setProperty('--editor-size',`${font}px`);preference('font',font);}
 $('fontDown').onclick=()=>resizeFont(-1);$('fontUp').onclick=()=>resizeFont(1);

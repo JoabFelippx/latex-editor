@@ -48,6 +48,31 @@ def test_zip_slip_rejected_before_creation(client):
     assert response.status_code == 400
     assert client.get('/api/projects').json() == []
 
+def test_zip_larger_than_old_limit(client):
+    data = zip_data({'main.tex': 'Example', 'image.bin': b'x' * (28 * 1024 * 1024)})
+    response = client.post('/api/import', files={'file': ('large.zip', data)})
+    assert response.status_code == 201
+    root = storage.project(response.json()['id'])
+    assert (root / 'image.bin').stat().st_size == 28 * 1024 * 1024
+
+def test_zip_configured_size_boundary(client, monkeypatch):
+    data = zip_data({'main.tex': 'Example'})
+    monkeypatch.setattr(storage, 'MAX_ZIP', len(data) - 1)
+    assert client.post('/api/import', files={'file': ('large.zip', data)}).status_code == 413
+    assert client.get('/api/projects').json() == []
+    assert list(storage.PROJECTS.iterdir()) == []
+    monkeypatch.setattr(storage, 'MAX_ZIP', len(data))
+    assert client.post('/api/import', files={'file': ('exact.zip', data)}).status_code == 201
+
+def test_zip_expanded_size_boundary(client, monkeypatch):
+    data = zip_data({'main.tex': 'Example'})
+    monkeypatch.setattr(storage, 'MAX_PROJECT', 6)
+    assert client.post('/api/import', files={'file': ('large.zip', data)}).status_code == 413
+    assert client.get('/api/projects').json() == []
+    assert list(storage.PROJECTS.iterdir()) == []
+    monkeypatch.setattr(storage, 'MAX_PROJECT', 7)
+    assert client.post('/api/import', files={'file': ('exact.zip', data)}).status_code == 201
+
 def test_move_main_and_delete(client):
     pid=create(client)
     assert client.post(f'/api/projects/{pid}/move',json={'source':'main.tex','destination':'doc.tex'}).status_code == 200

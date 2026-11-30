@@ -1,5 +1,7 @@
 """Real TeX integration: no mocked process or static PDF fixtures."""
 import time
+import io
+import zipfile
 import pytest
 from app.core import storage
 
@@ -25,6 +27,25 @@ def test_valid_invalid_preserves_pdf(client):
     assert result['state']=='error'
     assert result['errors']
     assert client.get(f'/api/projects/{pid}/pdf').content == pdf
+
+def test_imported_large_project_compiles(client):
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('main.tex', r'\documentclass{article}\begin{document}Large project\end{document}')
+        archive.writestr('large.bin', b'x' * (101 * 1024 * 1024))
+    response = client.post('/api/import', files={'file': ('large.zip', data.getvalue())})
+    assert response.status_code == 201
+    pid = response.json()['id']
+    result = build(client, pid)
+    assert result['state'] == 'success', result['log']
+    assert client.get(f'/api/projects/{pid}/pdf').content.startswith(b'%PDF-')
+
+def test_compile_respects_project_limit(client, monkeypatch):
+    pid = client.post('/api/projects', json={'name': 'Limite'}).json()['id']
+    monkeypatch.setattr(storage, 'MAX_PROJECT', 1)
+    result = build(client, pid)
+    assert result['state'] == 'error'
+    assert 'Projeto excede' in result['log']
 
 @pytest.mark.parametrize('document',[
     r'\documentclass{article}\begin{document}\input{chapters/intro}\end{document}',

@@ -3,6 +3,7 @@ import shutil
 import stat
 import uuid
 import zipfile
+from typing import BinaryIO
 from fastapi import HTTPException
 from app.core import storage as s
 
@@ -44,12 +45,12 @@ def archive(pid: str) -> bytes:
                 archive.write(s.safe(root, item['path']), item['path'])
     return buf.getvalue()
 
-def import_zip(data: bytes, name: str) -> dict:
+def import_zip(data: bytes | BinaryIO, name: str) -> dict:
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        with zipfile.ZipFile(io.BytesIO(data) if isinstance(data, bytes) else data) as archive:
             items = archive.infolist()
-            if len(items) > 2000 or sum(x.file_size for x in items) > 100 * 1024 * 1024:
-                raise HTTPException(413, 'ZIP excede 100 MB descompactados ou 2000 entradas')
+            if len(items) > 2000 or sum(x.file_size for x in items) > s.MAX_PROJECT:
+                raise HTTPException(413, f'ZIP excede {s.MAX_PROJECT_MB} MB descompactados ou 2000 entradas')
             for item in items:
                 s.safe(s.PROJECTS, item.filename.rstrip('/'))
                 if stat.S_ISLNK(item.external_attr >> 16) or item.flag_bits & 1:

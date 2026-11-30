@@ -61,8 +61,8 @@ async def build(pid: str) -> None:
                 raise RuntimeError('Projeto contém link simbólico')
             if source.is_file():
                 total += source.stat().st_size
-                if total > 100 * 1024 * 1024:
-                    raise RuntimeError('Projeto excede 100 MB')
+                if total > s.MAX_PROJECT:
+                    raise RuntimeError(f'Projeto excede {s.MAX_PROJECT_MB} MB')
                 dest = work / source.relative_to(root)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, dest)

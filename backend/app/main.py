@@ -31,7 +31,9 @@ async def local_only(request: Request, call_next):
     if origin and origin != str(request.base_url).rstrip('/'):
         return JSONResponse({'detail': 'Origem não permitida'}, status_code=403)
     length = request.headers.get('content-length', '0')
-    if length.isdigit() and int(length) > 27 * 1024 * 1024:
+    # Allow multipart overhead; the import route enforces the ZIP's exact size.
+    max_request = storage.MAX_ZIP + 2 * 1024 * 1024 if request.method == 'POST' and request.url.path == '/api/import' else 27 * 1024 * 1024
+    if length.isdigit() and int(length) > max_request:
         return JSONResponse({'detail': 'Requisição muito grande'}, status_code=413)
     response = await call_next(request)
     response.headers['X-Content-Type-Options'] = 'nosniff'

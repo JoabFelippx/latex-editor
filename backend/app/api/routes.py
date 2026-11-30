@@ -5,6 +5,7 @@ import sqlite3
 import tempfile
 import zipfile
 from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -130,10 +131,13 @@ def export(pid: str):
 
 @router.post('/import', status_code=201)
 async def import_project(file: UploadFile):
-    data = await file.read(25 * 1024 * 1024 + 1)
-    if len(data) > 25 * 1024 * 1024:
-        raise HTTPException(413, 'ZIP excede 25 MB')
-    return projects.import_zip(data, Path(file.filename or 'Projeto').stem[:120])
+    total = 0
+    while chunk := await file.read(1024 * 1024):
+        total += len(chunk)
+        if total > s.MAX_ZIP:
+            raise HTTPException(413, f'ZIP excede {s.MAX_ZIP_MB} MB')
+    await file.seek(0)
+    return await run_in_threadpool(projects.import_zip, file.file, Path(file.filename or 'Projeto').stem[:120])
 
 @router.post('/projects/{pid}/compile', status_code=202)
 async def compile_project(pid: str):

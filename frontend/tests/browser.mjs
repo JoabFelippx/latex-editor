@@ -27,6 +27,12 @@ try {
   await page.selectOption('#layout','split');
   await page.keyboard.press('Control+Shift+F');
   assert(await page.locator('body').evaluate(el=>el.classList.contains('focus')));
+  assert(await page.locator('#exitFocus').isVisible());
+  await page.click('#exitFocus');
+  assert(!(await page.locator('body').evaluate(el=>el.classList.contains('focus'))));
+  assert(!(await page.locator('#exitFocus').isVisible()));
+  await page.click('#focus');
+  assert(await page.locator('#exitFocus').isVisible());
   await page.keyboard.press('Control+Shift+F');
   await page.reload();
   await page.waitForSelector('#pdf canvas',{timeout:30000});

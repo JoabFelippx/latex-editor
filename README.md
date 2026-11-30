@@ -75,7 +75,9 @@ docker compose logs -f nexotex
 
 Uma compilação com erro mantém o último PDF válido disponível. Ele pode estar desatualizado até você corrigir o documento e compilar novamente.
 
-Para abrir um trabalho existente, use **Importar ZIP**. O arquivo deve conter os fontes do projeto; não basta enviar apenas o PDF pronto. Importações ZIP aceitam até 25 MB compactados, 100 MB descompactados e 2.000 entradas.
+Use **Foco** para ocultar as barras e o explorador. Para voltar, clique em **Sair do modo de foco**, no canto inferior direito, ou pressione **Ctrl+Shift+F**.
+
+Para abrir um trabalho existente, use **Importar ZIP**. O arquivo deve conter os fontes do projeto; não basta enviar apenas o PDF pronto. Importações ZIP aceitam até 250 MB compactados, 500 MB descompactados e 2.000 entradas.
 
 Há um exemplo com abnTeX2 em [`examples/academico/`](examples/academico/). Compacte o conteúdo dessa pasta, deixando `main.tex` na raiz do ZIP, e importe pela interface. O exemplo tem capítulo separado e bibliografia.
 
@@ -141,9 +143,11 @@ Edite o arquivo, por exemplo:
 ```dotenv
 NEXOTEX_PORT=8001
 NEXOTEX_COMPILE_TIMEOUT=180
+NEXOTEX_MAX_ZIP_MB=250
+NEXOTEX_MAX_PROJECT_MB=500
 ```
 
-Depois execute `docker compose up -d`. Nesse exemplo, o endereço passa a ser `http://localhost:8001`. O `.env` é local e não entra no Git.
+Depois execute `docker compose up -d`. Nesse exemplo, o endereço passa a ser `http://localhost:8001`. O `.env` é local e não entra no Git. `NEXOTEX_MAX_ZIP_MB` limita o ZIP enviado; `NEXOTEX_MAX_PROJECT_MB` limita tanto o conteúdo descompactado quanto o projeto copiado para compilação. Ambos aceitam inteiros positivos em MB (1 MB = 1.048.576 bytes). O limite de 2.000 entradas do ZIP permanece fixo. Ao instalar esta atualização pela primeira vez, execute `docker compose up -d --build` para incluir o novo código.
 
 ## Se algo não funcionar
 

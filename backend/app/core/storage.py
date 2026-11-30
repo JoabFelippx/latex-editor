@@ -10,6 +10,12 @@ from fastapi import HTTPException
 ROOT = Path(os.getenv('NEXOTEX_DATA', '/data')).resolve()
 PROJECTS = Path(os.getenv('NEXOTEX_PROJECTS', '/workspace')).resolve()
 MAX_FILE = int(os.getenv('NEXOTEX_MAX_FILE_MB', '10')) * 1024 * 1024
+MAX_ZIP_MB = int(os.getenv('NEXOTEX_MAX_ZIP_MB', '250'))
+MAX_PROJECT_MB = int(os.getenv('NEXOTEX_MAX_PROJECT_MB', '500'))
+if MAX_ZIP_MB <= 0 or MAX_PROJECT_MB <= 0:
+    raise ValueError('Os limites de ZIP e projeto devem ser positivos')
+MAX_ZIP = MAX_ZIP_MB * 1024 * 1024
+MAX_PROJECT = MAX_PROJECT_MB * 1024 * 1024
 
 def init() -> None:
     ROOT.mkdir(parents=True, exist_ok=True)

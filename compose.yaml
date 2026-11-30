@@ -10,6 +10,8 @@ services:
       - nexotex-data:/data
     environment:
       NEXOTEX_COMPILE_TIMEOUT: ${NEXOTEX_COMPILE_TIMEOUT:-120}
+      NEXOTEX_MAX_ZIP_MB: ${NEXOTEX_MAX_ZIP_MB:-250}
+      NEXOTEX_MAX_PROJECT_MB: ${NEXOTEX_MAX_PROJECT_MB:-500}
     init: true
     restart: unless-stopped
     pids_limit: 160
